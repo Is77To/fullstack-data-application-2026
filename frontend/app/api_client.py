@@ -14,6 +14,26 @@ class ApiError(Exception):
         self.status_code = status_code
         self.detail = detail
 
+    def messages(self) -> list[str]:
+        """Transforme `detail` en liste de messages affichables."""
+        # Cas 422 de FastAPI : une liste d'erreurs, une par champ invalide
+        if isinstance(self.detail, list):
+            resultat = []
+            for erreur in self.detail:
+                if not isinstance(erreur, dict):
+                    resultat.append(str(erreur))
+                    continue
+                loc = erreur.get("loc") or []
+                champ = loc[-1] if len(loc) > 1 else None
+                msg = erreur.get("msg", "Valeur invalide.")
+                resultat.append(f"{champ} : {msg}" if champ is not None else msg)
+            return resultat
+        # Cas simple : une chaîne (404, 409, 503...)
+        if self.detail:
+            return [str(self.detail)]
+        return ["Une erreur est survenue."]
+
+
 
 class ApiClient:
     """Porte d'entrée unique du frontend vers l'API du backend."""
@@ -40,12 +60,20 @@ class ApiClient:
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
 
+    def create_item(self, data: dict[str, Any]) -> dict[str, Any]:
+        return self._send("POST", "/items", json=data)
+
     def create_reservation(self, item_id: int, date_debut: date, date_fin: date) -> dict[str, Any]:
         return self._send(
             "POST",
             "/reservations",
             json={"item_id": item_id, "date_debut": date_debut.isoformat(), "date_fin": date_fin.isoformat()},
         )
+    def list_reservations(self, item_id: int) -> list[dict[str, Any]]:
+        return self._send("GET", "/reservations", params={"item_id": item_id})
+
+    def update_reservation_statut(self, reservation_id: int, statut: str) -> dict[str, Any]:
+        return self._send("PATCH", f"/reservations/{reservation_id}", json={"statut": statut})
 
 
 api_client = ApiClient(base_url=os.environ["API_BASE_URL"])

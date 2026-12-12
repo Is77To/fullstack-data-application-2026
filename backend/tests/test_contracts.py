@@ -15,10 +15,7 @@ def test_response_model_des_quatre_routes_reservations():
         ("POST", "/reservations"): ReservationRead,
         ("GET", "/reservations"): list[ReservationRead],
         ("GET", "/reservations/{reservation_id}"): ReservationRead,
-        (
-            "POST",
-            "/reservations/{reservation_id}/annuler",
-        ): ReservationRead,
+        ("PATCH", "/reservations/{reservation_id}"): ReservationRead,
     }
 
     routes_api = [

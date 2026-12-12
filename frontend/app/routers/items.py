@@ -1,3 +1,71 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+
+from app.api_client import ApiError, api_client
+from app.templating import templates
 
 router = APIRouter()
+def render_item_detail(
+    request: Request, item_id: int, contexte: dict | None = None, status_code: int = 200
+) -> HTMLResponse:
+    item = api_client.get_item(item_id)
+    reservations = api_client.list_reservations(item_id)
+    return templates.TemplateResponse(
+        request,
+        "items/detail.html",
+        {"item": item, "reservations": reservations, **(contexte or {})},
+        status_code=status_code,
+    )
+
+@router.get("/items", response_class=HTMLResponse)
+def list_items_page(request: Request) -> HTMLResponse:
+    items = api_client.list_items()
+    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+
+
+# Avant /items/{item_id} : sinon "new" serait lu comme un item_id
+@router.get("/items/new", response_class=HTMLResponse)
+def new_item_page(request: Request) -> HTMLResponse:
+    saisie = {"titre": "", "description": "", "tarif_jour": "", "disponible": True}
+    return templates.TemplateResponse(request, "items/form.html", {"saisie": saisie})
+
+
+@router.post("/items")
+def create_item(
+    request: Request,
+    titre: Annotated[str, Form()],
+    tarif_jour: Annotated[float, Form()],
+    description: Annotated[str, Form()] = "",
+    disponible: Annotated[bool, Form()] = False,
+) -> Response:
+    data = {
+        "titre": titre,
+        "description": description or None,  # champ vide -> pas de description
+        "tarif_jour": tarif_jour,
+        "disponible": disponible,
+    }
+    try:
+        item = api_client.create_item(data)
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise  # 404, 503... : le gestionnaire global s'en charge
+        saisie = {
+            "titre": titre,
+            "description": description,
+            "tarif_jour": tarif_jour,
+            "disponible": disponible,
+        }
+        return templates.TemplateResponse(
+            request,
+            "items/form.html",
+            {"saisie": saisie, "erreurs": exc.messages()},
+            status_code=422,
+        )
+    return RedirectResponse(f"/items/{item['id']}", status_code=303)
+
+
+@router.get("/items/{item_id}", response_class=HTMLResponse)
+def item_detail_page(request: Request, item_id: int) -> HTMLResponse:
+    return render_item_detail(request, item_id)

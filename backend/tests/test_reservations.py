@@ -86,14 +86,16 @@ def test_annuler_reservation(client):
     creation = creer_reservation(client)
     reservation_id = creation.json()["id"]
 
-    response = client.post(f"/reservations/{reservation_id}/annuler")
+    response = client.patch(
+        f"/reservations/{reservation_id}", json={"statut": "annulee"}
+    )
 
     assert response.status_code == 200
     assert response.json()["statut"] == "annulee"
 
 
 def test_annuler_reservation_introuvable(client):
-    response = client.post("/reservations/999/annuler")
+    response = client.patch("/reservations/999", json={"statut": "annulee"})
 
     assert response.status_code == 404
 
@@ -102,12 +104,13 @@ def test_annuler_reservation_deux_fois(client):
     creation = creer_reservation(client)
     reservation_id = creation.json()["id"]
 
-    premiere_annulation = client.post(
-        f"/reservations/{reservation_id}/annuler"
+    premiere_annulation = client.patch(
+        f"/reservations/{reservation_id}", json={"statut": "annulee"}
     )
-    seconde_annulation = client.post(
-        f"/reservations/{reservation_id}/annuler"
+    seconde_annulation = client.patch(
+        f"/reservations/{reservation_id}", json={"statut": "annulee"}
     )
 
     assert premiere_annulation.status_code == 200
     assert seconde_annulation.status_code == 409
+

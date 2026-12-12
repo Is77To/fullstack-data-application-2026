@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException, Path, Query
+from typing import Literal
 
-from app.schemas.reservation import ReservationCreate, ReservationRead
+from pydantic import BaseModel
+from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
 
@@ -36,14 +38,16 @@ def get_reservation(reservation_id: int = Path(ge=1)):
     return reservation
 
 
-@router.post("/{reservation_id}/annuler", response_model=ReservationRead)
-def cancel_reservation(reservation_id: int = Path(ge=1)):
+@router.patch("/{reservation_id}", response_model=ReservationRead)
+def update_reservation(payload: ReservationUpdate, reservation_id: int = Path(ge=1)):
     reservation = FAKE_DB.get(reservation_id)
     if reservation is None:
         raise HTTPException(status_code=404, detail=f"Réservation {reservation_id} introuvable")
     if reservation.statut == "annulee":
         raise HTTPException(status_code=409, detail="Cette réservation est déjà annulée")
 
-    cancelled_reservation = reservation.model_copy(update={"statut": "annulee"})
-    FAKE_DB[reservation_id] = cancelled_reservation
-    return cancelled_reservation
+    updated_reservation = reservation.model_copy(update={"statut": payload.statut})
+    FAKE_DB[reservation_id] = updated_reservation
+    return updated_reservation
+
+
