@@ -7,6 +7,7 @@ from app.api_client import ApiError, api_client
 from app.templating import templates
 
 router = APIRouter()
+DEMO_OWNER_ID = 1  # TODO séance 5 : le propriétaire sera l'utilisateur connecté, déduit du jeton
 def render_item_detail(
     request: Request, item_id: int, contexte: dict | None = None, status_code: int = 200
 ) -> HTMLResponse:
@@ -42,6 +43,7 @@ def create_item(
 ) -> Response:
     data = {
         "titre": titre,
+        "owner_id": DEMO_OWNER_ID,  # TODO séance 5
         "description": description or None,  # champ vide -> pas de description
         "tarif_jour": tarif_jour,
         "disponible": disponible,

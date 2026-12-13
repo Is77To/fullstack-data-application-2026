@@ -7,6 +7,7 @@ from app.models.item import Item
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 
 router = APIRouter(prefix="/items", tags=["items"])
+DEMO_OWNER_ID = 1  # TODO séance 5 : le propriétaire sera l'utilisateur connecté, déduit du jeton
 
 ItemId = Annotated[int, Path(ge=1)]
 

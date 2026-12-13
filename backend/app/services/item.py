@@ -4,11 +4,17 @@ from typing import Any
 from app.core.exceptions import RessourceIntrouvable
 from app.models.item import Item
 from app.repositories.item import ItemRepository
+from app.repositories.user import UserRepository
 
 
 class ItemService:
-    def __init__(self, items: ItemRepository) -> None:
+    def __init__(self, items: ItemRepository, users: UserRepository) -> None:
         self.items = items
+        self.users = users
+
+    def _verifier_proprietaire(self, owner_id: int) -> None:
+        if self.users.get(owner_id) is None:
+            raise RessourceIntrouvable(f"Utilisateur {owner_id} introuvable")
 
     def lister(
         self, *, skip: int = 0, limit: int = 20, q: str | None = None, disponible: bool | None = None
@@ -30,6 +36,7 @@ class ItemService:
         description: str | None = None,
         disponible: bool = True,
     ) -> Item:
+        self._verifier_proprietaire(owner_id)
         return self.items.add(
             Item(
                 owner_id=owner_id,
@@ -42,6 +49,8 @@ class ItemService:
 
     def modifier(self, item_id: int, changements: dict[str, Any]) -> Item:
         item = self.obtenir(item_id)
+        if "owner_id" in changements:
+            self._verifier_proprietaire(changements["owner_id"])
         for champ, valeur in changements.items():
             setattr(item, champ, valeur)
         return item

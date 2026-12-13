@@ -151,3 +151,49 @@ C'était un exercice : `alembic downgrade -1`, suppression du fichier de migrati
 
 
 Explication choix étape 4 : J'ai choisi un gestionnaire d'exceptions global plutôt qu'un try/except par route, parce que la correspondance exception métier → code HTTP est ainsi définie à un seul endroit et reste cohérente dans toute l'API par construction, sans dépendre de la discipline de chaque route.
+## Etape 5. N+1 sur GET /items
+
+`ItemRead` inclut désormais un champ `owner`, décrit par un petit schéma `OwnerRead`
+limité à `id` et `display_name` (ni `email` ni `password_hash`).
+
+Mesure sur `GET /items?limit=50` (23 items, 21 propriétaires distincts), avec `SQL_ECHO=true` :
+
+| | Requêtes SQL |
+|---|---|
+| Nombre de requêtes avant correction | 24 |
+| Nombre de requêtes après correction | 2 |
+
+**Origine.** La ligne `@router.get("", response_model=list[ItemRead])` du router déclenche le N+1.
+Pour construire la réponse, Pydantic lit `item.owner` sur chaque item. La relation `owner`
+étant chargée à la demande , chaque lecture déclenche un
+`SELECT ... FROM users WHERE users.id = ...` : une requête pour la liste, puis une par
+propriétaire. Aucune boucle n'est écrite dans le code : elle est cachée dans la sérialisation.
+
+**Correction.** Dans `ItemRepository.list` :
+`select(Item).options(selectinload(Item.owner))`. Les propriétaires sont chargés en une
+seule requête supplémentaire (`SELECT ... FROM users WHERE users.id IN (1, 2, ..., 21)`),
+quel que soit le nombre d'items de la page.
+
+**Remarque.** La requête sur `users` lit aussi `email` et `password_hash`, mais ces champs
+ne sortent jamais de l'API : le `response_model` (via `OwnerRead`) filtre la réponse.
+
+## 6.Modifications du frontend imposées par le nouveau contrat de l'API
+
+| Fichier modifié dans `frontend/` | Modification | Changement de contrat qui l'a provoquée |
+|---|---|---|
+| `app/routers/items.py` | Ajout d'une constante `DEMO_OWNER_ID = 1` et envoi de `"owner_id": DEMO_OWNER_ID` dans les données de `POST /items` (marqué `# TODO séance 5`) | `POST /items` exige désormais un champ `owner_id` : un item a un propriétaire (clé étrangère `NOT NULL` vers `users`). Sans lui, le backend répond 422 « owner_id : Field required », que le frontend affichait proprement. |
+
+Cette correction est provisoire : un utilisateur de démonstration (`demo@esiee.fr`, id 1)
+a été inséré en base. En séance 5, le propriétaire sera l'utilisateur connecté, déduit du
+jeton par le backend, et `owner_id` disparaîtra des données envoyées par le frontend.
+
+**Ce qui n'a pas demandé de modification :**
+- **La liste et le détail** fonctionnent tels quels : le contrat de lecture est inchangé.
+- **`tarif_jour`** reste un nombre JSON, car `ItemRead` le sérialise en `float`. Son
+  affichage n'a donc pas changé malgré le passage en `NUMERIC(10, 2)` en base.
+- **Le champ `owner`** ajouté à la représentation d'un item (étape 5) est un ajout : le
+  frontend l'ignore sans erreur.
+
+**Vérification de la persistance :** après création d'un objet depuis le frontend puis
+`docker compose restart`, l'objet est toujours présent dans la liste. Au TP 1, les données
+étaient en mémoire et disparaissaient au redémarrage du backend.

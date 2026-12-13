@@ -8,6 +8,7 @@ from app.api_client import ApiError, api_client
 from app.routers.items import render_item_detail
 
 router = APIRouter()
+DEMO_BORROWER_ID = 1  # TODO séance 5 : l'emprunteur sera l'utilisateur connecté
 
 
 @router.post("/items/{item_id}/reservations")
@@ -18,7 +19,7 @@ def reserver(
     date_fin: Annotated[date, Form()],
 ) -> Response:
     try:
-        api_client.create_reservation(item_id, date_debut, date_fin)
+        api_client.create_reservation(item_id, DEMO_BORROWER_ID, date_debut, date_fin)
     except ApiError as exc:
         if exc.status_code not in (409, 422):
             raise  # 404, 503... : le gestionnaire global s'en charge

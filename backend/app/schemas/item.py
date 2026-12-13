@@ -19,12 +19,18 @@ class ItemUpdate(BaseModel):
     tarif_jour: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     disponible: bool | None = None
 
+class OwnerRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    display_name: str
 
 class ItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     owner_id: int
+    owner : OwnerRead
     titre: str
     description: str | None
     tarif_jour: float

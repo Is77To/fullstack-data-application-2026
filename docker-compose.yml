@@ -7,11 +7,34 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/app:/code/app
+      - ./backend/alembic:/code/alembic
+      - ./backend/alembic.ini:/code/alembic.ini
+    command: alembic upgrade head
+
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     volumes:
@@ -26,14 +49,15 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    ports:
-      - "8080:8080"
     environment:
       API_BASE_URL: http://backend:8000
     depends_on:
       - backend
+    ports:
+      - "8080:8080"
     volumes:
       - ./frontend/app:/code/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+
 volumes:
   pgdata:
