@@ -23,12 +23,15 @@
 
 <p>{{ item.description or "Pas de description." }}</p>
 <ul>
+  <li>Propriétaire : {{ item.owner.display_name }}</li>
   <li>Tarif : {{ item.tarif_jour }} € / jour</li>
   <li>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</li>
 </ul>
 
 <h2>Réservations</h2>
-{% if reservations %}
+{% if reservations is none %}
+  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour voir les réservations.</p>
+{% elif reservations %}
   <table>
     <thead>
       <tr><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>
@@ -40,7 +43,7 @@
           <td>{{ r.date_fin }}</td>
           <td>{{ r.statut }}</td>
           <td>
-            {% if r.statut != "annulee" %}
+            {% if r.statut == "active" %}
               <form method="post" action="/reservations/{{ r.id }}">
                 <input type="hidden" name="statut" value="annulee">
                 <input type="hidden" name="item_id" value="{{ item.id }}">

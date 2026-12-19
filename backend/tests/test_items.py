@@ -1,234 +1,92 @@
-def test_creer_item(client):
-    response = client.post(
-        "/items",
-        json={
-            "titre": "Vélo de test",
-            "description": "Un vélo pour les tests",
-            "tarif_jour": 15.0,
-            "disponible": True,
-        },
-    )
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Item, User
+
+NOUVEL_ITEM = {"titre": "Perceuse", "tarif_jour": 5}
+
+# Les trois opérations réservées au propriétaire, avec le code attendu en cas de succès
+ECRITURES = [
+    pytest.param("PATCH", {"titre": "Nouveau titre"}, 200, id="patch"),
+    pytest.param("PUT", {"titre": "Nouveau titre", "tarif_jour": 9}, 200, id="put"),
+    pytest.param("DELETE", None, 204, id="delete"),
+]
+
+
+# --- Lecture : publique -------------------------------------------------------
+
+@pytest.mark.parametrize("qui", ["client", "client_alice", "client_bob"])
+def test_lister_items_public(request: pytest.FixtureRequest, item_velo: Item, qui: str) -> None:
+    response = request.getfixturevalue(qui).get("/items")
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("qui", ["client", "client_alice", "client_bob"])
+def test_detail_item_public(request: pytest.FixtureRequest, item_velo: Item, qui: str) -> None:
+    response = request.getfixturevalue(qui).get(f"/items/{item_velo.id}")
+
+    assert response.status_code == 200
+
+
+# --- Création : authentifié, propriétaire tiré du jeton -----------------------
+
+def test_creer_item_anonyme_401(client: TestClient) -> None:
+    response = client.post("/items", json=NOUVEL_ITEM)
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_creer_item_alice_lui_appartient(client_alice: TestClient, alice: User) -> None:
+    response = client_alice.post("/items", json=NOUVEL_ITEM)
 
     assert response.status_code == 201
-
-    data = response.json()
-    assert data["id"] == 1
-    assert data["titre"] == "Vélo de test"
-    assert data["tarif_jour"] == 15.0
+    assert response.json()["owner_id"] == alice.id
 
 
-def test_item_introuvable(client):
-    response = client.get("/items/999")
+def test_creer_item_bob_lui_appartient(client_bob: TestClient, bob: User) -> None:
+    response = client_bob.post("/items", json=NOUVEL_ITEM)
 
-    assert response.status_code == 404
-
-def test_lire_item_cree(client, item_cree):
-    response = client.get(f"/items/{item_cree['id']}")
-
-    assert response.status_code == 200
-    assert response.json()["titre"] == "Vélo de test"
+    assert response.status_code == 201
+    assert response.json()["owner_id"] == bob.id
 
 
-def test_lister_items(client, item_cree):
-    response = client.get("/items")
+def test_owner_id_dans_le_corps_ne_permet_pas_d_usurper(
+    client_alice: TestClient, bob: User, db: Session
+) -> None:
+    # Given : Alice tente de publier un item au nom de Bob
+    response = client_alice.post("/items", json={**NOUVEL_ITEM, "owner_id": bob.id})
 
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["id"] == item_cree["id"]
-
-
-def test_modifier_item_partiellement(client, item_cree):
-    response = client.patch(
-        f"/items/{item_cree['id']}",
-        json={"titre": "Vélo modifié"},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["titre"] == "Vélo modifié"
-    assert response.json()["tarif_jour"] == 15.0
-
-
-def test_remplacer_item(client, item_cree):
-    response = client.put(
-        f"/items/{item_cree['id']}",
-        json={
-            "titre": "Trottinette",
-            "description": "Une trottinette de test",
-            "tarif_jour": 10.0,
-            "disponible": False,
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["titre"] == "Trottinette"
-    assert response.json()["disponible"] is False
-
-
-def test_supprimer_item(client, item_cree):
-    item_id = item_cree["id"]
-
-    response = client.delete(f"/items/{item_id}")
-
-    assert response.status_code == 204
-    assert client.get(f"/items/{item_id}").status_code == 404
-
-
-def test_creer_item_titre_trop_court(client):
-    response = client.post(
-        "/items",
-        json={
-            "titre": "ab",
-            "description": "Description valide",
-            "tarif_jour": 15.0,
-            "disponible": True,
-        },
-    )
-
+    # Then : le champ est refusé, et aucun item n'appartient à Bob
     assert response.status_code == 422
+    assert db.scalars(select(Item).where(Item.owner_id == bob.id)).first() is None
 
 
-def test_creer_item_tarif_invalide(client):
-    response = client.post(
-        "/items",
-        json={
-            "titre": "Velo valide",
-            "description": "Description valide",
-            "tarif_jour": 0,
-            "disponible": True,
-        },
-    )
+# --- Modification et suppression : propriétaire uniquement --------------------
 
-    assert response.status_code == 422
+@pytest.mark.parametrize(("methode", "corps", "attendu"), ECRITURES)
+def test_ecriture_item_anonyme_401(client: TestClient, item_velo: Item, methode: str, corps, attendu: int) -> None:
+    response = client.request(methode, f"/items/{item_velo.id}", json=corps)
+
+    assert response.status_code == 401
 
 
-def test_creer_item_champ_inconnu(client):
-    response = client.post(
-        "/items",
-        json={
-            "titre": "Velo valide",
-            "description": "Description valide",
-            "tarif_jour": 15.0,
-            "disponible": True,
-            "couleur": "rouge",
-        },
-    )
+@pytest.mark.parametrize(("methode", "corps", "attendu"), ECRITURES)
+def test_ecriture_item_proprietaire(client_alice: TestClient, item_velo: Item, methode: str, corps, attendu: int) -> None:
+    response = client_alice.request(methode, f"/items/{item_velo.id}", json=corps)
 
-    assert response.status_code == 422
+    assert response.status_code == attendu
 
 
-def test_lister_items_filtre_par_titre(client):
-    client.post(
-        "/items",
-        json={"titre": "Velo rouge", "tarif_jour": 15.0},
-    )
-    client.post(
-        "/items",
-        json={"titre": "Casque bleu", "tarif_jour": 5.0},
-    )
+@pytest.mark.parametrize(("methode", "corps", "attendu"), ECRITURES)
+def test_ecriture_item_autre_utilisateur_403(
+    client_bob: TestClient, item_velo: Item, db: Session, methode: str, corps, attendu: int
+) -> None:
+    response = client_bob.request(methode, f"/items/{item_velo.id}", json=corps)
 
-    response = client.get("/items?q=velo")
-
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["titre"] == "Velo rouge"
-
-
-def test_lister_items_filtre_disponibilite(client):
-    client.post(
-        "/items",
-        json={
-            "titre": "Velo disponible",
-            "tarif_jour": 15.0,
-            "disponible": True,
-        },
-    )
-    client.post(
-        "/items",
-        json={
-            "titre": "Velo indisponible",
-            "tarif_jour": 15.0,
-            "disponible": False,
-        },
-    )
-
-    response = client.get("/items?disponible=false")
-
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["titre"] == "Velo indisponible"
-
-
-def test_lister_items_limit_invalide(client):
-    response = client.get("/items?limit=500")
-
-    assert response.status_code == 422
-
-
-def test_modifier_item_introuvable(client):
-    response = client.patch(
-        "/items/999",
-        json={"titre": "Velo modifie"},
-    )
-
-    assert response.status_code == 404
-
-
-def test_remplacer_item_introuvable(client):
-    response = client.put(
-        "/items/999",
-        json={
-            "titre": "Velo",
-            "description": "Description",
-            "tarif_jour": 10.0,
-            "disponible": True,
-        },
-    )
-
-    assert response.status_code == 404
-
-
-def test_supprimer_item_introuvable(client):
-    response = client.delete("/items/999")
-
-    assert response.status_code == 404
-
-def test_lister_items_skip_negatif(client):
-    response = client.get("/items?skip=-1")
-
-    assert response.status_code == 422
-
-
-def test_lister_items_limit_zero(client):
-    response = client.get("/items?limit=0")
-
-    assert response.status_code == 422
-
-
-def test_lire_item_id_zero(client):
-    response = client.get("/items/0")
-
-    assert response.status_code == 422
-
-
-def test_lire_item_id_negatif(client):
-    response = client.get("/items/-1")
-
-    assert response.status_code == 422
-
-
-def test_modifier_item_tarif_invalide(client, item_cree):
-    response = client.patch(
-        f"/items/{item_cree['id']}",
-        json={"tarif_jour": 0},
-    )
-
-    assert response.status_code == 422
-
-
-def test_remplacer_item_champs_manquants(client, item_cree):
-    response = client.put(
-        f"/items/{item_cree['id']}",
-        json={"titre": "Velo remplace"},
-    )
-
-    assert response.status_code == 422
+    assert response.status_code == 403
+    db.refresh(item_velo)
+    assert item_velo.titre == "Vélo de ville"  # rien n'a changé

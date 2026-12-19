@@ -1,37 +1,117 @@
+from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session
 
+from app.api.deps import get_db
+from app.core.config import settings
+from app.core.security import create_access_token
 from app.main import app
-from app.routers import items, reservations
+from app.models import Base, Item, Reservation, User
+
+
+# --- Base de test ------------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def engine() -> Iterator[Engine]:
+    if not settings.test_database_url:
+        pytest.exit("TEST_DATABASE_URL n'est pas défini dans .env", returncode=1)
+    engine = create_engine(settings.test_database_url)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    yield engine
+    Base.metadata.drop_all(engine)
+    engine.dispose()
 
 
 @pytest.fixture
-def client():
-    with TestClient(app) as test_client:
-        yield test_client
-
-
-@pytest.fixture(autouse=True)
-def reset_storage():
-    items.FAKE_DB.clear()
-    items._next_id = 1
-
-    reservations.FAKE_DB.clear()
-    reservations._next_id = 1
-
-    yield
+def db(engine: Engine) -> Iterator[Session]:
+    """Une session par test, dans une transaction annulée à la fin."""
+    connection = engine.connect()
+    transaction = connection.begin()
+    session = Session(bind=connection, autoflush=False, join_transaction_mode="create_savepoint")
+    yield session
+    session.close()
+    transaction.rollback()
+    connection.close()
 
 
 @pytest.fixture
-def item_cree(client):
-    response = client.post(
-        "/items",
-        json={
-            "titre": "Vélo de test",
-            "description": "Un vélo pour les tests",
-            "tarif_jour": 15.0,
-            "disponible": True,
-        },
+def client(db: Session) -> Iterator[TestClient]:
+    app.dependency_overrides[get_db] = lambda: db
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+# --- Utilisateurs ------------------------------------------------------------
+
+def _creer_utilisateur(db: Session, email: str, nom: str) -> User:
+    user = User(email=email, display_name=nom, password_hash="x")
+    db.add(user)
+    db.flush()
+    return user
+
+
+@pytest.fixture
+def alice(db: Session) -> User:
+    return _creer_utilisateur(db, "alice@esiee.fr", "Alice")
+
+
+@pytest.fixture
+def bob(db: Session) -> User:
+    return _creer_utilisateur(db, "bob@esiee.fr", "Bob")
+
+
+@pytest.fixture
+def carol(db: Session) -> User:
+    return _creer_utilisateur(db, "carol@esiee.fr", "Carol")
+
+
+# --- Clients authentifiés ----------------------------------------------------
+
+def _bearer(user: User) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+@pytest.fixture
+def client_alice(client: TestClient, alice: User) -> TestClient:
+    return TestClient(app, headers=_bearer(alice))
+
+
+@pytest.fixture
+def client_bob(client: TestClient, bob: User) -> TestClient:
+    return TestClient(app, headers=_bearer(bob))
+
+
+@pytest.fixture
+def client_carol(client: TestClient, carol: User) -> TestClient:
+    return TestClient(app, headers=_bearer(carol))
+
+
+# --- Données -----------------------------------------------------------------
+
+@pytest.fixture
+def item_velo(db: Session, alice: User) -> Item:
+    item = Item(owner_id=alice.id, titre="Vélo de ville", tarif_jour=Decimal("8.50"))
+    db.add(item)
+    db.flush()
+    return item
+
+
+@pytest.fixture
+def reservation_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Bob emprunte le vélo d'Alice."""
+    reservation = Reservation(
+        item_id=item_velo.id, borrower_id=bob.id,
+        date_debut=date(2027, 1, 10), date_fin=date(2027, 1, 12), statut="active",
     )
-    assert response.status_code == 201, response.text
-    return response.json()
+    db.add(reservation)
+    db.flush()
+    return reservation
