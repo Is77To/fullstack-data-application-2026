@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from app.api.deps import CurrentUser, ReservationServiceDep, get_current_user
 from app.models.reservation import Reservation
 from app.schemas.reservation import (
-    EmpruntRead, ReservationCreate, ReservationRead, ReservationUpdate,
+    EmpruntRead, PretRead, ReservationCreate, ReservationRead, ReservationUpdate,
 )
 
 router = APIRouter(
@@ -48,6 +48,16 @@ def list_mes_emprunts(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[Reservation]:
     return service.lister_emprunts(current_user.id, skip=skip, limit=limit)
+
+
+@router.get("/mes-prets", response_model=list[PretRead])
+def list_mes_prets(
+    current_user: CurrentUser,
+    service: ReservationServiceDep,
+    skip: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[Reservation]:
+    return service.lister_prets(current_user.id, skip=skip, limit=limit)
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)
