@@ -21,6 +21,11 @@ class ReservationService:
     def lister(self, *, item_id: int | None = None, skip: int = 0, limit: int = 20) -> list[Reservation]:
         return self.reservations.list(item_id=item_id, skip=skip, limit=limit)
 
+    def lister_emprunts(
+        self, borrower_id: int, *, skip: int = 0, limit: int = 20
+    ) -> list[Reservation]:
+        return self.reservations.list_par_emprunteur(borrower_id, skip=skip, limit=limit)
+
     def obtenir(self, reservation_id: int) -> Reservation:
         reservation = self.reservations.get(reservation_id)
         if reservation is None:

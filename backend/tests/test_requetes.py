@@ -58,3 +58,19 @@ def test_reputation_sans_n_plus_1(
 
     assert avec_un_avis > 0
     assert _nombre_de_select(client, db, f"/items/{item_id}/reputation") == avec_un_avis
+
+
+def test_mes_emprunts_sans_n_plus_1(
+    client_bob: TestClient, db: Session, item_velo: Item, alice: User, bob: User, carol: User
+) -> None:
+    item_id, alice_id, bob_id, carol_id = item_velo.id, alice.id, bob.id, carol.id
+    _creer_avis(db, item_id, bob_id)
+    avec_un_emprunt = _nombre_de_select(client_bob, db, "/reservations/mes-emprunts")
+    for owner_id in (alice_id, carol_id):  # autre objet, puis autre prêteur
+        item = Item(owner_id=owner_id, titre="Autre objet", tarif_jour=5)
+        db.add(item)
+        db.flush()
+        _creer_avis(db, item.id, bob_id)
+
+    assert avec_un_emprunt > 0
+    assert _nombre_de_select(client_bob, db, "/reservations/mes-emprunts") == avec_un_emprunt

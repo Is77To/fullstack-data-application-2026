@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.item import OwnerRead
+
 
 class ReservationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -32,3 +34,15 @@ class ReservationRead(BaseModel):
     date_fin: date
     statut: str
     avis_depose: bool
+
+
+class ItemEmprunteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    titre: str
+    owner: OwnerRead
+
+
+class EmpruntRead(ReservationRead):
+    item: ItemEmprunteRead
