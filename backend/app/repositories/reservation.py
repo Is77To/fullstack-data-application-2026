@@ -1,10 +1,19 @@
 from __future__ import annotations
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.reservation import Reservation
+
+
+def pret_en_cours_sur(debut: date, fin: date) -> ColumnElement[bool]:
+    """Règle unique de chevauchement : elle sert à réserver et à chercher un objet libre."""
+    return and_(
+        Reservation.statut == "active",
+        Reservation.date_debut < fin,
+        Reservation.date_fin > debut,
+    )
 
 
 class ReservationRepository:
@@ -23,10 +32,7 @@ class ReservationRepository:
 
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:
         stmt = select(Reservation).where(
-            Reservation.item_id == item_id,
-            Reservation.statut == "active",
-            Reservation.date_debut < fin,
-            Reservation.date_fin > debut,
+            Reservation.item_id == item_id, pret_en_cours_sur(debut, fin)
         )
         return list(self.db.scalars(stmt))
 
