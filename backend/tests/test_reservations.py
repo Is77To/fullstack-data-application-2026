@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Item, Reservation, User
+from app.models import Avis, Item, Reservation, User
 
 ANNULATION = {"statut": "annulee"}
 CLOTURE = {"statut": "terminee"}
@@ -43,6 +43,17 @@ def test_lister_reservations_anonyme_401(client: TestClient) -> None:
 
 def test_lister_reservations_authentifie_200(client_alice: TestClient, reservation_bob: Reservation) -> None:
     assert client_alice.get("/reservations").status_code == 200
+
+
+def test_liste_reservations_indique_si_un_avis_existe(
+    client_bob: TestClient, reservation_bob: Reservation, avis_bob: Avis
+) -> None:
+    reservations = client_bob.get("/reservations").json()
+
+    assert {r["id"]: r["avis_depose"] for r in reservations} == {
+        reservation_bob.id: False,
+        avis_bob.reservation_id: True,
+    }
 
 
 def test_detail_reservation_anonyme_401(client: TestClient, reservation_bob: Reservation) -> None:

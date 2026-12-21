@@ -45,3 +45,7 @@ class Reservation(Base):
     avis: Mapped["Avis | None"] = relationship(
         back_populates="reservation", cascade="all, delete-orphan"
     )
+
+    @property
+    def avis_depose(self) -> bool:
+        return self.avis is not None

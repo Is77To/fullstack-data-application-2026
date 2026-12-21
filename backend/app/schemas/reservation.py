@@ -31,3 +31,4 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: str
+    avis_depose: bool
