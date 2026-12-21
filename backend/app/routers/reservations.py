@@ -44,7 +44,7 @@ def list_reservations(
 def list_mes_emprunts(
     current_user: CurrentUser,
     service: ReservationServiceDep,
-    skip: Annotated[int, Query(ge=0)] = 0,
+    skip: Annotated[int, Query(ge=0, le=100_000)] = 0,  # au-delà de 64 bits, PostgreSQL échoue
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[Reservation]:
     return service.lister_emprunts(current_user.id, skip=skip, limit=limit)

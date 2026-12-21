@@ -9,6 +9,9 @@
 
 {% if emprunts %}
   <p>Ouvrez la page d'un objet pour annuler un prêt ou laisser un avis.</p>
+  {% if emprunts | length >= 100 %}
+    <p>Seuls vos 100 emprunts les plus récents sont affichés.</p>
+  {% endif %}
   <table>
     <thead>
       <tr><th>Objet</th><th>Prêteur</th><th>Du</th><th>Au</th><th>État</th></tr>

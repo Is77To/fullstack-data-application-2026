@@ -62,6 +62,21 @@ def test_ac_01_3_plus_recent_en_premier(
     assert [e["id"] for e in client_bob.get(URL, params={"limit": 1}).json()] == [juin]
 
 
+def test_emprunts_du_meme_jour_dernier_reserve_en_premier(
+    client_bob: TestClient, db: Session, item_velo: Item, alice: User, bob: User
+) -> None:
+    tente = Item(owner_id=alice.id, titre="Tente", tarif_jour=5)
+    db.add(tente)
+    db.flush()
+    premier = _reserver(db, item_velo, bob, 3).id
+    second = _reserver(db, tente, bob, 3).id
+    assert [e["id"] for e in client_bob.get(URL).json()] == [second, premier]
+
+
+def test_skip_demesure_422(client_bob: TestClient) -> None:
+    assert client_bob.get(URL, params={"skip": 10**20}).status_code == 422
+
+
 def test_ac_01_4_anonyme_401(client: TestClient, reservation_bob: Reservation) -> None:
     assert client.get(URL).status_code == 401
 
