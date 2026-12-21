@@ -64,6 +64,9 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
+    def get_me(self, token: str) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
+
     # --- Items ---------------------------------------------------------------
 
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
@@ -78,7 +81,11 @@ class ApiClient:
     # --- Réservations --------------------------------------------------------
 
     def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
-        return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
+        # L'API renvoie les plus anciennes d'abord : avec sa limite par défaut (20), les nouveaux
+        # prêts d'un objet très emprunté n'apparaîtraient pas. 100 est le maximum accepté.
+        return self._send(
+            "GET", "/reservations", token=token, params={"item_id": item_id, "limit": 100}
+        )
 
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date

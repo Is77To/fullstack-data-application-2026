@@ -11,6 +11,9 @@
 {% if request.query_params.get("annulation") == "ok" %}
   <p class="alerte alerte-succes">La réservation a été annulée.</p>
 {% endif %}
+{% if request.query_params.get("cloture") == "ok" %}
+  <p class="alerte alerte-succes">Le prêt est clôturé : l'emprunteur peut maintenant laisser un avis.</p>
+{% endif %}
 {% if erreurs %}
   <div class="alerte alerte-erreur">
     <ul>
@@ -49,6 +52,13 @@
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit">Annuler</button>
               </form>
+              {% if moi and moi.id == item.owner.id %}
+                <form method="post" action="/reservations/{{ r.id }}">
+                  <input type="hidden" name="statut" value="terminee">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <button type="submit">Clôturer</button>
+                </form>
+              {% endif %}
             {% endif %}
           </td>
         </tr>

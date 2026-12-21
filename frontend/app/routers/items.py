@@ -20,10 +20,12 @@ def render_item_detail(
     item = api_client.get_item(item_id)
     # Les réservations exigent un jeton : sans cookie, on ne les demande pas.
     reservations = api_client.list_reservations(token, item_id) if token else None
+    # Sert seulement à choisir les boutons affichés : le backend reste seul juge des droits.
+    moi = api_client.get_me(token) if token else None
     return templates.TemplateResponse(
         request,
         "items/detail.html",
-        {"item": item, "reservations": reservations, **(contexte or {})},
+        {"item": item, "reservations": reservations, "moi": moi, **(contexte or {})},
         status_code=status_code,
     )
 
