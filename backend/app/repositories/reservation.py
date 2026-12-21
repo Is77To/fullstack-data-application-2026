@@ -4,6 +4,7 @@ from datetime import date
 from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.item import Item
 from app.models.reservation import Reservation
 
 
@@ -28,6 +29,22 @@ class ReservationRepository:
         if item_id is not None:
             stmt = stmt.where(Reservation.item_id == item_id)
         stmt = stmt.order_by(Reservation.id).offset(skip).limit(limit)
+        return list(self.db.scalars(stmt))
+
+    def list_par_emprunteur(
+        self, borrower_id: int, *, skip: int = 0, limit: int = 20
+    ) -> list[Reservation]:
+        stmt = (
+            select(Reservation)
+            .options(
+                selectinload(Reservation.item).selectinload(Item.owner),
+                selectinload(Reservation.avis),  # lu par avis_depose
+            )
+            .where(Reservation.borrower_id == borrower_id)
+            .order_by(Reservation.date_debut.desc(), Reservation.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         return list(self.db.scalars(stmt))
 
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:

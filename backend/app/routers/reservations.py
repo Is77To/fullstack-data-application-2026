@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import CurrentUser, ReservationServiceDep, get_current_user
 from app.models.reservation import Reservation
-from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.schemas.reservation import (
+    EmpruntRead, ReservationCreate, ReservationRead, ReservationUpdate,
+)
 
 router = APIRouter(
     prefix="/reservations",
@@ -35,6 +37,17 @@ def list_reservations(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[Reservation]:
     return service.lister(item_id=item_id, skip=skip, limit=limit)
+
+
+# Avant /{reservation_id} : sinon "mes-emprunts" serait lu comme un reservation_id
+@router.get("/mes-emprunts", response_model=list[EmpruntRead])
+def list_mes_emprunts(
+    current_user: CurrentUser,
+    service: ReservationServiceDep,
+    skip: Annotated[int, Query(ge=0, le=100_000)] = 0,  # au-delà de 64 bits, PostgreSQL échoue
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[Reservation]:
+    return service.lister_emprunts(current_user.id, skip=skip, limit=limit)
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)
