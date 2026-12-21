@@ -2,19 +2,22 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import RedirectResponse, Response
-
-from datetime import date
-from typing import Annotated
-
-from fastapi import APIRouter, Form, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
 from app.routers.items import render_item_detail
+from app.templating import templates
 
 router = APIRouter()
+
+
+@router.get("/mes-emprunts", response_class=HTMLResponse)
+def mes_emprunts_page(request: Request, token: Token) -> HTMLResponse:
+    emprunts = api_client.list_mes_emprunts(token)  # 401 → connexion
+    return templates.TemplateResponse(
+        request, "reservations/mes_emprunts.html", {"emprunts": emprunts}
+    )
 
 
 @router.post("/items/{item_id}/reservations")

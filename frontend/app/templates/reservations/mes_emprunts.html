@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Mes emprunts — GearShare{% endblock %}
+
+{% set etats = {"active": "En cours", "terminee": "Terminé", "annulee": "Annulé"} %}
+
+{% block content %}
+<h1>Mes emprunts</h1>
+
+{% if emprunts %}
+  <p>Ouvrez la page d'un objet pour annuler un prêt ou laisser un avis.</p>
+  <table>
+    <thead>
+      <tr><th>Objet</th><th>Prêteur</th><th>Du</th><th>Au</th><th>État</th></tr>
+    </thead>
+    <tbody>
+      {% for emprunt in emprunts %}
+        <tr>
+          <td><a href="/items/{{ emprunt.item.id }}">{{ emprunt.item.titre }}</a></td>
+          <td>{{ emprunt.item.owner.display_name }}</td>
+          <td>{{ emprunt.date_debut }}</td>
+          <td>{{ emprunt.date_fin }}</td>
+          <td>{{ etats.get(emprunt.statut, emprunt.statut) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Vous n'avez encore rien emprunté. <a href="/items">Voir les objets</a></p>
+{% endif %}
+{% endblock %}

@@ -12,6 +12,7 @@
       <a href="/" class="logo">GearShare</a>
       <a href="/items">Objets</a>
       {% if request.cookies.get("access_token") %}
+        <a href="/mes-emprunts">Mes emprunts</a>
         <form method="post" action="/deconnexion" class="nav-form">
           <button type="submit">Se déconnecter</button>
         </form>
