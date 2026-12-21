@@ -69,8 +69,10 @@ class ApiClient:
 
     # --- Items ---------------------------------------------------------------
 
-    def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
-        return self._send("GET", "/items", params={"limit": limit})
+    def list_items(self, criteres: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        # Un champ laissé vide n'est pas un critère. 100 est le maximum accepté par l'API.
+        remplis = {nom: valeur for nom, valeur in (criteres or {}).items() if valeur}
+        return self._send("GET", "/items", params={**remplis, "limit": 100})
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")

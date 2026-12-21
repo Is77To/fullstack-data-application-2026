@@ -35,9 +35,24 @@ def render_item_detail(
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+def list_items_page(
+    request: Request, q: str = "", date_debut: str = "", date_fin: str = ""
+) -> HTMLResponse:
+    # Dates reçues en texte : un champ vide est permis, et le backend valide le reste.
+    recherche = {"q": q, "date_debut": date_debut, "date_fin": date_fin}
+    items, erreurs, status_code = [], [], 200
+    try:
+        items = api_client.list_items(recherche)
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise
+        erreurs, status_code = exc.messages(), 422
+    return templates.TemplateResponse(
+        request,
+        "items/list.html",
+        {"items": items, "recherche": recherche, "erreurs": erreurs},
+        status_code=status_code,
+    )
 
 
 # Avant /items/{item_id} : sinon "new" serait lu comme un item_id

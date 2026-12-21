@@ -3,11 +3,32 @@
 {% block title %}Objets — GearShare{% endblock %}
 
 {% block content %}
-<h1>Objets disponibles</h1>
+<h1>Objets</h1>
 
 <p><a href="/items/new">Proposer un objet</a></p>
 
-{% if items %}
+<form method="get" action="/items">
+  <label for="q">Mot du titre</label>
+  <input type="search" id="q" name="q" value="{{ recherche.q }}" maxlength="120">
+  <label for="date_debut">Libre du</label>
+  <input type="date" id="date_debut" name="date_debut" value="{{ recherche.date_debut }}">
+  <label for="date_fin">Au</label>
+  <input type="date" id="date_fin" name="date_fin" value="{{ recherche.date_fin }}">
+  <button type="submit">Rechercher</button>
+</form>
+{% if recherche.values() | select | list %}
+  <p><a href="/items">Effacer la recherche</a></p>
+{% endif %}
+
+{% if erreurs %}
+  <div class="alerte alerte-erreur">
+    <ul>
+      {% for message in erreurs %}
+        <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% elif items %}
   <table>
     <thead>
       <tr><th>Objet</th><th>Tarif / jour</th><th>Statut</th></tr>
@@ -22,6 +43,8 @@
       {% endfor %}
     </tbody>
   </table>
+{% elif recherche.values() | select | list %}
+  <p>Aucun objet ne correspond à votre recherche.</p>
 {% else %}
   <p>Aucun objet pour le moment.</p>
 {% endif %}
