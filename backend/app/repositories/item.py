@@ -22,7 +22,7 @@ class ItemRepository:
     ) -> list[Item]:
         stmt = select(Item).options(selectinload(Item.owner))
         if q:
-            stmt = stmt.where(Item.titre.ilike(f"%{q}%"))
+            stmt = stmt.where(Item.titre.icontains(q, autoescape=True))
         if disponible is not None:
             stmt = stmt.where(Item.disponible == disponible)
         stmt = stmt.order_by(Item.id).offset(skip).limit(limit)

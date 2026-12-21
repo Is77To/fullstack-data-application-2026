@@ -4,7 +4,7 @@ from fastapi import APIRouter, Path, Query, Response
 
 from app.api.deps import CurrentUser, ItemServiceDep
 from app.models.item import Item
-from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemRead, ItemRecherche, ItemUpdate
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -18,13 +18,9 @@ def create_item(payload: ItemCreate, current_user: CurrentUser, service: ItemSer
 
 @router.get("", response_model=list[ItemRead])
 def list_items(
-    service: ItemServiceDep,
-    skip: Annotated[int, Query(ge=0)] = 0,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    q: str | None = None,
-    disponible: bool | None = None,
+    service: ItemServiceDep, recherche: Annotated[ItemRecherche, Query()]
 ) -> list[Item]:
-    return service.lister(skip=skip, limit=limit, q=q, disponible=disponible)
+    return service.lister(**recherche.model_dump())
 
 
 @router.get("/{item_id}", response_model=ItemRead)
