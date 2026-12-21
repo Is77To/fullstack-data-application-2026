@@ -106,6 +106,9 @@ class ApiClient:
         # Les plus récents d'abord. 100 est le maximum accepté par l'API.
         return self._send("GET", "/reservations/mes-emprunts", token=token, params={"limit": 100})
 
+    def list_mes_prets(self, token: str | None) -> list[dict[str, Any]]:
+        return self._send("GET", "/reservations/mes-prets", token=token, params={"limit": 100})
+
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date
     ) -> dict[str, Any]:

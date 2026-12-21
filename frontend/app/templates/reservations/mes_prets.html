@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Mes prêts — GearShare{% endblock %}
+
+{% set etats = {"active": "En cours", "terminee": "Terminé", "annulee": "Annulé"} %}
+
+{% block content %}
+<h1>Mes prêts</h1>
+
+{% if prets %}
+  <p>Quand un objet vous est rendu, ouvrez sa page pour clôturer le prêt.</p>
+  {% if prets | length >= 100 %}
+    <p>Seuls vos 100 prêts les plus récents sont affichés.</p>
+  {% endif %}
+  <table>
+    <thead>
+      <tr><th>Objet</th><th>Emprunteur</th><th>Du</th><th>Au</th><th>État</th></tr>
+    </thead>
+    <tbody>
+      {% for pret in prets %}
+        <tr>
+          <td><a href="/items/{{ pret.item.id }}">{{ pret.item.titre }}</a></td>
+          <td>{{ pret.borrower.display_name }}</td>
+          <td>{{ pret.date_debut }}</td>
+          <td>{{ pret.date_fin }}</td>
+          <td>{{ etats.get(pret.statut, pret.statut) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Personne n'a encore réservé vos objets. <a href="/items/new">Proposer un objet</a></p>
+{% endif %}
+{% endblock %}
