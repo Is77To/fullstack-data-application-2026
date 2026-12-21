@@ -12,7 +12,11 @@ def _sans_caractere_nul(valeur: str) -> str:
     return valeur
 
 
-Titre = Annotated[str, Field(min_length=3, max_length=120), AfterValidator(_sans_caractere_nul)]
+Titre = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=3, max_length=120),
+    AfterValidator(_sans_caractere_nul),
+]
 Description = Annotated[str, Field(max_length=1000), AfterValidator(_sans_caractere_nul)]
 
 

@@ -39,7 +39,7 @@ def test_ac_01_4_modifier_objet_introuvable_404(client_alice: TestClient) -> Non
 @pytest.mark.parametrize(
     "invalide",
     [
-        {"titre": None}, {"titre": "ab"}, {"titre": "ab\x00cd"},
+        {"titre": None}, {"titre": "ab"}, {"titre": "     "}, {"titre": "ab\x00cd"},
         {"description": "ab\x00cd"},
         {"tarif_jour": None}, {"tarif_jour": 0}, {"tarif_jour": -1},
         {"disponible": None},
