@@ -30,8 +30,9 @@ comment la faire.
 | Fiches | « passons à la PR 2 » | Posé quatre questions avant d'écrire, puis deux fiches | « Je valide » |
 | Plans et code | « oui vas y » | Deux plans, puis un commit par étape sur deux branches | |
 | Revue | « oui » | Lancé un relecteur par branche et reproduit les défauts | « oui corrige commite et pousse » |
+| Clôture | « Je veux maintenant rajouter 3 fonctionnalités supplémentaires qui soient rapides à implementer, efficaces et simples puis cloturer le projet » | Proposé quatre fonctionnalités à choisir, puis enchaîné fiches, plans, code et revue | Trois choisies ; l'auteur a accepté de valider fiches et plans dans les PR |
 
-## Les questions posées par l'agent avant les deux dernières fiches
+## Les questions posées par l'agent avant « Mes emprunts » et la recherche
 
 | Question | Réponse choisie |
 |---|---|

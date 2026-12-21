@@ -40,6 +40,17 @@ Aucun défaut bloquant. Corrections dans `bf25be4`.
 | Messages de format en anglais | Corrigé pour la recherche |
 | Titre « Objets disponibles » devenu « Objets » | Écarté : la liste montre aussi des objets indisponibles |
 
+## Gérer mes objets, Mes prêts, Coût total
+
+Un seul relecteur pour les trois branches, avec leurs interactions. Corrections dans `fe1358f` et
+`9009b2d`.
+
+| Défaut | Décision |
+|---|---|
+| **Bloquant** : le test du tri de « Mes prêts » reste vert sans tri par date | Test corrigé, puis vérifié en retirant le tri |
+| Un titre fait seulement d'espaces est accepté | Corrigé : refus 422 |
+| Coût total | Aucun défaut trouvé |
+
 ## Vérifier que les tests servent à quelque chose
 
 Un test vert ne prouve rien s'il reste vert quand le code est faux. Des règles ont donc été cassées
@@ -49,8 +60,8 @@ devait échouer à chaque fois.
 ## Limites connues
 
 - Deux envois simultanés du même avis : pas de doublon, mais une erreur 500 pour le second.
-- Un caractère nul dans le titre ou la description d'un objet provoque encore une erreur 500.
 - `GET /reservations` accepte encore un `skip` démesuré, qui provoque une erreur 500.
 - La page d'un objet montre ses 100 réservations les plus anciennes, pas les plus récentes.
-- Supprimer un objet supprime ses avis, donc change la moyenne du prêteur.
+- Supprimer un objet supprime ses avis : un prêteur peut effacer ainsi une mauvaise note.
+- Le coût d'un prêt suit le tarif actuel de l'objet, même après la fin du prêt.
 - Les pages du site n'ont pas de tests automatiques.

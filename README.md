@@ -61,6 +61,9 @@ L'authentification utilise un JWT. L'identité vient toujours du jeton, jamais d
 | Avis sur les prêteurs | [fiche](docs/features/avis/fiche.md) | [plan](docs/features/avis/plan.md) |
 | Mes emprunts | [fiche](docs/features/mes-emprunts/fiche.md) | [plan](docs/features/mes-emprunts/plan.md) |
 | Recherche d'un objet libre | [fiche](docs/features/recherche/fiche.md) | [plan](docs/features/recherche/plan.md) |
+| Modifier et supprimer ses objets | [fiche](docs/features/gerer-objets/fiche.md) | [plan](docs/features/gerer-objets/plan.md) |
+| Mes prêts accordés | [fiche](docs/features/mes-prets/fiche.md) | [plan](docs/features/mes-prets/plan.md) |
+| Coût total d'un prêt | [fiche](docs/features/cout-total/fiche.md) | [plan](docs/features/cout-total/plan.md) |
 
 ## Travailler avec l'agent
 
