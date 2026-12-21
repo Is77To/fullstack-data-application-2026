@@ -49,6 +49,10 @@ def test_ac_01_13_mot_invalide_422(client: TestClient, item_velo: Item, mot: str
     assert client.get("/items", params={"q": mot}).status_code == 422
 
 
+def test_skip_demesure_422(client: TestClient, item_velo: Item) -> None:
+    assert client.get("/items", params={"skip": 10**20}).status_code == 422
+
+
 def test_mot_de_120_caracteres_accepte(client: TestClient, item_velo: Item) -> None:
     assert _titres(client, q="a" * 120) == []
 

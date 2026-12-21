@@ -5,6 +5,19 @@ from typing import Any
 import httpx
 
 
+CHAMPS = {"q": "Mot du titre", "date_debut": "Date de début", "date_fin": "Date de fin"}
+
+
+def _en_francais(erreur: dict[str, Any]) -> str:
+    """Traduit les erreurs de format de Pydantic que l'utilisateur peut rencontrer."""
+    type_erreur = erreur.get("type", "")
+    if type_erreur == "string_too_long":
+        return f"{erreur['ctx']['max_length']} caractères au maximum"
+    if type_erreur.startswith("date_"):
+        return "date invalide"
+    return erreur.get("msg", "Valeur invalide.")
+
+
 class ApiError(Exception):
     """Erreur renvoyée par le backend, ou backend injoignable."""
 
@@ -23,8 +36,8 @@ class ApiError(Exception):
                     continue
                 loc = erreur.get("loc") or []
                 champ = loc[-1] if len(loc) > 1 else None
-                msg = erreur.get("msg", "Valeur invalide.")
-                resultat.append(f"{champ} : {msg}" if champ is not None else msg)
+                msg = _en_francais(erreur)
+                resultat.append(f"{CHAMPS.get(champ, champ)} : {msg}" if champ is not None else msg)
             return resultat
         if self.detail:
             return [str(self.detail)]

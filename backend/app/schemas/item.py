@@ -9,7 +9,7 @@ from pydantic_core import PydanticCustomError
 class ItemRecherche(BaseModel):
     """Paramètres de la liste des objets, tous facultatifs."""
 
-    skip: int = Field(default=0, ge=0)
+    skip: int = Field(default=0, ge=0, le=100_000)  # au-delà de 64 bits, PostgreSQL échoue
     limit: int = Field(default=20, ge=1, le=100)
     q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     disponible: bool | None = None
