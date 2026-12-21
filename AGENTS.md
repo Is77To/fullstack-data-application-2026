@@ -1,6 +1,6 @@
 # GearShare : prêt de matériel entre voisins
 
-Navigateur → `frontend` (FastAPI + Jinja2, :8080) → `backend` (API REST FastAPI, :8000) → `db` (PostgreSQL 16).
+Navigateur → `frontend` (FastAPI + Jinja2, :8080) → `backend` (API REST FastAPI, :8000) → `db` (PostgreSQL 17).
 Les appels vont dans ce seul sens : le frontend ne touche jamais la base et ne décide d'aucune règle métier.
 Python 3.12, SQLAlchemy 2, Alembic, Pydantic 2. Tout tourne dans Docker Compose.
 
