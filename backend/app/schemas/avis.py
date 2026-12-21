@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 
 class AvisCreate(BaseModel):
@@ -25,3 +25,26 @@ class AvisRead(BaseModel):
     note: int
     commentaire: str | None
     created_at: datetime
+
+
+class AuteurRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    display_name: str
+    # jamais d'email ici : la réputation est publique
+
+
+class CommentaireRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    note: int
+    commentaire: str
+    created_at: datetime
+    # l'auteur d'un avis est l'emprunteur de la réservation
+    auteur: AuteurRead = Field(validation_alias=AliasPath("reservation", "borrower"))
+
+
+class ReputationRead(BaseModel):
+    note_moyenne: float | None  # None tant qu'il n'y a aucun avis
+    nombre_avis: int
+    commentaires: list[CommentaireRead]

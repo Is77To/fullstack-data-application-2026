@@ -4,7 +4,8 @@ from fastapi import APIRouter, Path
 
 from app.api.deps import AvisServiceDep, CurrentUser
 from app.models.avis import Avis
-from app.schemas.avis import AvisCreate, AvisRead
+from app.schemas.avis import AvisCreate, AvisRead, ReputationRead
+from app.services.avis import Reputation
 
 router = APIRouter(tags=["avis"])
 
@@ -22,3 +23,8 @@ def create_avis(
         note=payload.note,
         commentaire=payload.commentaire,
     )
+
+
+@router.get("/items/{item_id}/reputation", response_model=ReputationRead)
+def get_reputation(item_id: Annotated[int, Path(ge=1)], service: AvisServiceDep) -> Reputation:
+    return service.reputation_pour_item(item_id)
