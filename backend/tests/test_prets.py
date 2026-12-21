@@ -59,9 +59,10 @@ def test_ac_01_2_tous_les_etats(
 def test_ac_01_3_plus_recent_en_premier(
     client_alice: TestClient, db: Session, item_velo: Item, alice: User, bob: User, carol: User
 ) -> None:
-    mars = _reserver(db, item_velo, bob, 3).id
+    # mars est créé en dernier : trier par id seul donnerait un autre ordre
     juin = _reserver(db, item_velo, carol, 6).id
     juin_aussi = _reserver(db, _objet(db, alice), bob, 6).id
+    mars = _reserver(db, item_velo, bob, 3).id
     assert [p["id"] for p in client_alice.get(URL).json()] == [juin_aussi, juin, mars]
 
 
