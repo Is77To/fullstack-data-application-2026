@@ -1,7 +1,8 @@
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 
@@ -12,6 +13,8 @@ class ItemRecherche(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
     q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     disponible: bool | None = None
+    date_debut: date | None = None
+    date_fin: date | None = None
 
     @field_validator("q")
     @classmethod
@@ -19,6 +22,18 @@ class ItemRecherche(BaseModel):
         if valeur and "\x00" in valeur:  # PostgreSQL ne sait pas le lire
             raise PydanticCustomError("mot_invalide", "Le mot cherché contient un caractère interdit")
         return valeur
+
+    @model_validator(mode="after")
+    def verifier_creneau(self) -> "ItemRecherche":
+        if (self.date_debut is None) != (self.date_fin is None):
+            raise PydanticCustomError(
+                "creneau_incomplet", "Donnez une date de début et une date de fin"
+            )
+        if self.date_debut and self.date_fin and self.date_fin <= self.date_debut:
+            raise PydanticCustomError(
+                "creneau_invalide", "La date de fin doit être après la date de début"
+            )
+        return self
 
 
 class ItemCreate(BaseModel):

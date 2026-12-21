@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -13,9 +14,20 @@ class ItemService:
         self.users = users
 
     def lister(
-        self, *, skip: int = 0, limit: int = 20, q: str | None = None, disponible: bool | None = None
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 20,
+        q: str | None = None,
+        disponible: bool | None = None,
+        date_debut: date | None = None,
+        date_fin: date | None = None,
     ) -> list[Item]:
-        return self.items.list(skip=skip, limit=limit, q=q, disponible=disponible)
+        """Avec deux dates, ne garde que les objets réservables sur ce créneau."""
+        creneau = (date_debut, date_fin) if date_debut and date_fin else None
+        return self.items.list(
+            skip=skip, limit=limit, q=q, disponible=disponible, creneau=creneau
+        )
 
     def obtenir(self, item_id: int) -> Item:
         item = self.items.get(item_id)

@@ -1,8 +1,11 @@
 from __future__ import annotations
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.item import Item
+from app.repositories.reservation import pret_en_cours_sur
 
 
 class ItemRepository:
@@ -19,12 +22,15 @@ class ItemRepository:
         limit: int = 20,
         q: str | None = None,
         disponible: bool | None = None,
+        creneau: tuple[date, date] | None = None,
     ) -> list[Item]:
         stmt = select(Item).options(selectinload(Item.owner))
         if q:
             stmt = stmt.where(Item.titre.icontains(q, autoescape=True))
         if disponible is not None:
             stmt = stmt.where(Item.disponible == disponible)
+        if creneau is not None:
+            stmt = stmt.where(Item.disponible, ~Item.reservations.any(pret_en_cours_sur(*creneau)))
         stmt = stmt.order_by(Item.id).offset(skip).limit(limit)
         return list(self.db.scalars(stmt))
 
