@@ -49,4 +49,4 @@ def update_reservation(
     current_user: CurrentUser,
     service: ReservationServiceDep,
 ) -> Reservation:
-    return service.annuler(reservation_id, current_user_id=current_user.id)
+    return service.changer_statut(reservation_id, payload.statut, current_user_id=current_user.id)

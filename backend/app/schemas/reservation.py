@@ -19,7 +19,7 @@ class ReservationCreate(BaseModel):
 
 
 class ReservationUpdate(BaseModel):
-    statut: Literal["annulee"]
+    statut: Literal["annulee", "terminee"]
 
 
 class ReservationRead(BaseModel):
