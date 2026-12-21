@@ -108,5 +108,15 @@ class ApiClient:
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": statut}
         )
 
+    # --- Avis ----------------------------------------------------------------
+
+    def create_avis(
+        self, token: str | None, reservation_id: int, note: int | str | None, commentaire: str
+    ) -> dict[str, Any]:
+        data: dict[str, Any] = {"commentaire": commentaire}
+        if note is not None:
+            data["note"] = note
+        return self._send("POST", f"/reservations/{reservation_id}/avis", token=token, json=data)
+
 
 api_client = ApiClient(base_url=os.environ["API_BASE_URL"])

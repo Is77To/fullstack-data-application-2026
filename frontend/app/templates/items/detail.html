@@ -14,6 +14,9 @@
 {% if request.query_params.get("cloture") == "ok" %}
   <p class="alerte alerte-succes">Le prêt est clôturé : l'emprunteur peut maintenant laisser un avis.</p>
 {% endif %}
+{% if request.query_params.get("avis") == "ok" %}
+  <p class="alerte alerte-succes">Merci, votre avis est enregistré.</p>
+{% endif %}
 {% if erreurs %}
   <div class="alerte alerte-erreur">
     <ul>
@@ -67,6 +70,27 @@
   </table>
 {% else %}
   <p>Aucune réservation pour cet objet.</p>
+{% endif %}
+
+{% if moi and moi.id != item.owner.id %}
+  {% for r in reservations or [] if r.borrower_id == moi.id and r.statut == "terminee" and not r.avis_depose %}
+    {% set saisi = saisie_avis if saisie_avis and saisie_avis.reservation_id == r.id else none %}
+    <h2>Votre avis sur le prêt du {{ r.date_debut }} au {{ r.date_fin }}</h2>
+    <form method="post" action="/reservations/{{ r.id }}/avis">
+      <input type="hidden" name="item_id" value="{{ item.id }}">
+      <label for="note-{{ r.id }}">Note</label>
+      <select id="note-{{ r.id }}" name="note" required>
+        <option value="">Choisir une note</option>
+        {% for n in range(1, 6) %}
+          <option value="{{ n }}" {{ "selected" if saisi and saisi.note == n | string }}>{{ n }} / 5</option>
+        {% endfor %}
+      </select>
+      <label for="commentaire-{{ r.id }}">Commentaire (facultatif)</label>
+      <textarea id="commentaire-{{ r.id }}" name="commentaire" rows="4" maxlength="1000">
+{{ saisi.commentaire if saisi else "" }}</textarea>
+      <button type="submit">Publier mon avis</button>
+    </form>
+  {% endfor %}
 {% endif %}
 
 <h2>Réserver</h2>
