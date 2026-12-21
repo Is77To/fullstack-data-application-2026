@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -16,10 +16,24 @@ from app.models import Avis, Base, Item, Reservation, User
 
 # --- Base de test ------------------------------------------------------------
 
+def _creer_base_si_absente(url: str) -> None:
+    """Crée la base de test au premier lancement (clone neuf)."""
+    nom = make_url(url).database
+    admin = create_engine(make_url(url).set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        existe = connection.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :nom"), {"nom": nom}
+        )
+        if not existe:
+            connection.execute(text(f"CREATE DATABASE {admin.dialect.identifier_preparer.quote(nom)}"))
+    admin.dispose()
+
+
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     if not settings.test_database_url:
         pytest.exit("TEST_DATABASE_URL n'est pas défini dans .env", returncode=1)
+    _creer_base_si_absente(settings.test_database_url)
     engine = create_engine(settings.test_database_url)
     with engine.begin() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
