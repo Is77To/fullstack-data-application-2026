@@ -11,7 +11,7 @@ from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
-from app.models import Base, Item, Reservation, User
+from app.models import Avis, Base, Item, Reservation, User
 
 
 # --- Base de test ------------------------------------------------------------
@@ -115,3 +115,24 @@ def reservation_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
     db.add(reservation)
     db.flush()
     return reservation
+
+
+@pytest.fixture
+def reservation_terminee(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Bob a emprunté le vélo d'Alice, qui a clôturé le prêt."""
+    reservation = Reservation(
+        item_id=item_velo.id, borrower_id=bob.id,
+        date_debut=date(2026, 1, 10), date_fin=date(2026, 1, 12), statut="terminee",
+    )
+    db.add(reservation)
+    db.flush()
+    return reservation
+
+
+@pytest.fixture
+def avis_bob(db: Session, reservation_terminee: Reservation) -> Avis:
+    """Bob a laissé un avis sur ce prêt."""
+    avis = Avis(reservation=reservation_terminee, note=4, commentaire="Vélo en parfait état")
+    db.add(avis)
+    db.flush()
+    return avis

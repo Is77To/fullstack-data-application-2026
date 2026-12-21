@@ -56,4 +56,5 @@ def changer_statut(
         return render_item_detail(
             request, item_id, token, {"erreurs": exc.messages()}, status_code=409
         )
-    return RedirectResponse(f"/items/{item_id}?annulation=ok", status_code=303)
+    succes = "cloture" if statut == "terminee" else "annulation"
+    return RedirectResponse(f"/items/{item_id}?{succes}=ok", status_code=303)

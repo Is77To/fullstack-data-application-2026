@@ -60,3 +60,21 @@ class ReservationService:
             raise ConflitMetier("Seule une réservation active peut être annulée")
         reservation.statut = "annulee"
         return reservation
+
+    def cloturer(self, reservation_id: int, *, current_user_id: int) -> Reservation:
+        """Termine un prêt, même avant sa date de fin : un retour anticipé libère le créneau."""
+        reservation = self.obtenir(reservation_id)
+        item = self.items.get(reservation.item_id)
+        if item is None or current_user_id != item.owner_id:
+            raise AccesRefuse("Seul le propriétaire du matériel peut clôturer ce prêt")
+        if reservation.statut == "annulee":
+            raise ConflitMetier("Ce prêt a été annulé, il ne peut pas être clôturé")
+        if reservation.statut == "terminee":
+            raise ConflitMetier("Ce prêt est déjà terminé")
+        reservation.statut = "terminee"
+        return reservation
+
+    def changer_statut(self, reservation_id: int, statut: str, *, current_user_id: int) -> Reservation:
+        if statut == "terminee":
+            return self.cloturer(reservation_id, current_user_id=current_user_id)
+        return self.annuler(reservation_id, current_user_id=current_user_id)

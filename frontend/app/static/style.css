@@ -61,3 +61,6 @@ button {
 .alerte-succes { background: #dcfce7; color: #166534; }
 .nav-form { display: inline; margin-left: auto; }
 .nav-form button { background: white; color: var(--couleur-principale); }
+.avis { list-style: none; padding: 0; }
+.avis li { padding: 0.5rem 0; border-bottom: 1px solid var(--couleur-bordure); }
+.avis-commentaire { margin: 0.25rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }

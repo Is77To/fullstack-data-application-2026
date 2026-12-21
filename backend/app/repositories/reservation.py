@@ -2,7 +2,7 @@ from __future__ import annotations
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.reservation import Reservation
 
@@ -15,7 +15,7 @@ class ReservationRepository:
         return self.db.get(Reservation, reservation_id)
 
     def list(self, *, item_id: int | None = None, skip: int = 0, limit: int = 20) -> list[Reservation]:
-        stmt = select(Reservation)
+        stmt = select(Reservation).options(selectinload(Reservation.avis))  # lu par avis_depose
         if item_id is not None:
             stmt = stmt.where(Reservation.item_id == item_id)
         stmt = stmt.order_by(Reservation.id).offset(skip).limit(limit)
