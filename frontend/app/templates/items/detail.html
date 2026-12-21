@@ -29,10 +29,29 @@
 
 <p>{{ item.description or "Pas de description." }}</p>
 <ul>
-  <li>Propriétaire : {{ item.owner.display_name }}</li>
+  <li>
+    Propriétaire : {{ item.owner.display_name }} —
+    {% if reputation.nombre_avis %}
+      {{ ("%.1f" | format(reputation.note_moyenne)).replace(".", ",") }} / 5 ({{ reputation.nombre_avis }} avis)
+    {% else %}
+      aucun avis
+    {% endif %}
+  </li>
   <li>Tarif : {{ item.tarif_jour }} € / jour</li>
   <li>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</li>
 </ul>
+
+{% if reputation.commentaires %}
+  <h2>Avis sur {{ item.owner.display_name }}</h2>
+  <ul class="avis">
+    {% for avis in reputation.commentaires %}
+      <li>
+        <strong>{{ avis.auteur.display_name }}</strong> — {{ avis.note }} / 5, le {{ avis.created_at[:10] }}
+        <p class="avis-commentaire">{{ avis.commentaire }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
 
 <h2>Réservations</h2>
 {% if reservations is none %}

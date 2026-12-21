@@ -110,6 +110,9 @@ class ApiClient:
 
     # --- Avis ----------------------------------------------------------------
 
+    def get_reputation(self, item_id: int) -> dict[str, Any]:
+        return self._send("GET", f"/items/{item_id}/reputation")
+
     def create_avis(
         self, token: str | None, reservation_id: int, note: int | str | None, commentaire: str
     ) -> dict[str, Any]:
