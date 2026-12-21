@@ -81,6 +81,16 @@ def test_ac_01_5_avis_sur_le_pret_d_un_autre_403(
     assert _nombre_avis(db) == 0
 
 
+@pytest.mark.parametrize("statut", ["active", "annulee"])
+def test_avis_droit_verifie_avant_l_etat_403(
+    client_carol: TestClient, db: Session, reservation_terminee: Reservation, statut: str
+) -> None:
+    reservation_terminee.statut = statut
+    db.flush()
+
+    assert client_carol.post(_url(reservation_terminee), json=AVIS).status_code == 403
+
+
 def test_ac_01_6_avis_sur_pret_introuvable_404(client_bob: TestClient) -> None:
     assert client_bob.post("/reservations/999999/avis", json=AVIS).status_code == 404
 
@@ -167,6 +177,16 @@ def test_ac_01_11_commentaire_trop_long_422(
     response = client_bob.post(_url(reservation_terminee), json={"note": 4, "commentaire": "é" * longueur})
 
     assert response.status_code == attendu
+
+
+def test_commentaire_avec_caractere_nul_422(
+    client_bob: TestClient, reservation_terminee: Reservation
+) -> None:
+    # PostgreSQL ne sait pas stocker ce caractère : sans contrôle, erreur 500
+    response = client_bob.post(_url(reservation_terminee), json={"note": 4, "commentaire": "a\u0000b"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "commentaire"]
 
 
 def test_identite_dans_le_corps_refusee_422(

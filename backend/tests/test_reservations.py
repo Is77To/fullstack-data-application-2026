@@ -86,6 +86,22 @@ def test_annuler_autre_utilisateur_403(client_carol: TestClient, reservation_bob
     assert response.status_code == 403
 
 
+def test_annuler_pret_termine_409(client_alice: TestClient, reservation_terminee: Reservation) -> None:
+    # Sinon un prêteur pourrait bloquer un avis en annulant le prêt après l'avoir clôturé
+    response = client_alice.patch(f"/reservations/{reservation_terminee.id}", json=ANNULATION)
+
+    assert response.status_code == 409
+    assert reservation_terminee.statut == "terminee"
+
+
+@pytest.mark.parametrize("statut", ["active", "inconnu", ""])
+def test_statut_non_prevu_422(client_alice: TestClient, reservation_bob: Reservation, statut: str) -> None:
+    response = client_alice.patch(f"/reservations/{reservation_bob.id}", json={"statut": statut})
+
+    assert response.status_code == 422
+    assert reservation_bob.statut == "active"
+
+
 # --- Clôture : propriétaire de l'item uniquement -------------------------------
 
 def test_ac_02_1_cloturer_son_pret(client_alice: TestClient, reservation_bob: Reservation) -> None:
@@ -110,6 +126,17 @@ def test_ac_02_3_cloturer_sans_etre_proprietaire_403(
 
     assert response.status_code == 403
     assert reservation_bob.statut == "active"
+
+
+@pytest.mark.parametrize("statut", ["annulee", "terminee"])
+def test_cloturer_droit_verifie_avant_l_etat_403(
+    client_carol: TestClient, db: Session, reservation_bob: Reservation, statut: str
+) -> None:
+    # Un tiers n'a pas à apprendre l'état du prêt : 403 avant 409
+    reservation_bob.statut = statut
+    db.flush()
+
+    assert client_carol.patch(f"/reservations/{reservation_bob.id}", json=CLOTURE).status_code == 403
 
 
 def test_ac_02_4_cloturer_pret_introuvable_404(client_alice: TestClient) -> None:

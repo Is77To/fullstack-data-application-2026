@@ -13,8 +13,10 @@ class AvisCreate(BaseModel):
 
     @field_validator("commentaire")
     @classmethod
-    def vide_vaut_absent(cls, valeur: str | None) -> str | None:
-        return valeur or None
+    def nettoyer_commentaire(cls, valeur: str | None) -> str | None:
+        if valeur and "\x00" in valeur:  # PostgreSQL ne sait pas stocker ce caractère
+            raise ValueError("Le commentaire contient un caractère interdit")
+        return valeur or None  # vide vaut absent
 
 
 class AvisRead(BaseModel):

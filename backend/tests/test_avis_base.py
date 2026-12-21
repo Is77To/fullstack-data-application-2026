@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,6 +36,16 @@ def test_ac_01_11_base_refuse_un_commentaire_trop_long(
 ) -> None:
     with pytest.raises(IntegrityError, match="avis_commentaire_longueur_check"):
         _inserer(db, reservation_id=reservation_terminee.id, note=4, commentaire="a" * 1001)
+
+
+def test_la_base_supprime_l_avis_avec_la_reservation(db: Session, avis_bob: Avis) -> None:
+    # DELETE direct, sans passer par la cascade de l'ORM : seule la clé étrangère agit
+    db.execute(
+        delete(Reservation).where(Reservation.id == avis_bob.reservation_id),
+        execution_options={"synchronize_session": False},
+    )
+
+    assert db.scalar(select(func.count()).select_from(Avis)) == 0
 
 
 def test_supprimer_un_objet_supprime_ses_avis(
