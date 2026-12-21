@@ -14,7 +14,7 @@
   {% endif %}
   <table>
     <thead>
-      <tr><th>Objet</th><th>Prêteur</th><th>Du</th><th>Au</th><th>État</th></tr>
+      <tr><th>Objet</th><th>Prêteur</th><th>Du</th><th>Au</th><th>État</th><th>Coût estimé</th></tr>
     </thead>
     <tbody>
       {% for emprunt in emprunts %}
@@ -24,10 +24,16 @@
           <td>{{ emprunt.date_debut }}</td>
           <td>{{ emprunt.date_fin }}</td>
           <td>{{ etats.get(emprunt.statut, emprunt.statut) }}</td>
+          <td>
+            {%- if emprunt.cout_total is none %}—
+            {%- else %}{{ ("%.2f" | format(emprunt.cout_total)).replace(".", ",") }} €
+            {%- endif -%}
+          </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
+  <p>Le coût est estimé avec le tarif actuel de l'objet.</p>
 {% else %}
   <p>Vous n'avez encore rien emprunté. <a href="/items">Voir les objets</a></p>
 {% endif %}

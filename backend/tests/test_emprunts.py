@@ -42,6 +42,7 @@ def test_ac_01_1_emprunt_avec_objet_preteur_dates_et_etat(
             "titre": "Vélo de ville",
             "owner": {"id": alice.id, "display_name": "Alice"},
         },
+        "cout_total": 17.0,
     }]
 
 

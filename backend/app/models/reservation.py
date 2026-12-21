@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Identity, Index, String, text
@@ -49,3 +50,10 @@ class Reservation(Base):
     @property
     def avis_depose(self) -> bool:
         return self.avis is not None
+
+    @property
+    def cout_total(self) -> Decimal | None:
+        """Estimé au tarif actuel de l'objet ; le jour de fin n'est pas compté."""
+        if self.statut == "annulee":
+            return None
+        return (self.date_fin - self.date_debut).days * self.item.tarif_jour

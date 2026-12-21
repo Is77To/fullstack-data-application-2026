@@ -65,3 +65,4 @@ class ItemEmprunteRead(BaseModel):
 
 class EmpruntRead(ReservationRead):
     item: ItemEmprunteRead
+    cout_total: float | None  # None si le prêt est annulé
