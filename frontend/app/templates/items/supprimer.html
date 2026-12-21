@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Supprimer {{ item.titre }} — GearShare{% endblock %}
+
+{% block content %}
+<h1>Supprimer « {{ item.titre }} » ?</h1>
+
+<p>Cette action est définitive. Les prêts passés de cet objet et leurs avis seront aussi supprimés.</p>
+
+<form method="post" action="/items/{{ item.id }}/supprimer">
+  <button type="submit">Supprimer définitivement</button>
+</form>
+
+<p><a href="/items/{{ item.id }}">← Garder l'objet</a></p>
+{% endblock %}

@@ -1,9 +1,23 @@
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from pydantic_core import PydanticCustomError
+
+
+def _sans_caractere_nul(valeur: str) -> str:
+    if "\x00" in valeur:  # PostgreSQL ne sait pas stocker ce caractère
+        raise PydanticCustomError("caractere_interdit", "Ce texte contient un caractère interdit")
+    return valeur
+
+
+Titre = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=3, max_length=120),
+    AfterValidator(_sans_caractere_nul),
+]
+Description = Annotated[str, Field(max_length=1000), AfterValidator(_sans_caractere_nul)]
 
 
 class ItemRecherche(BaseModel):
@@ -39,18 +53,26 @@ class ItemRecherche(BaseModel):
 class ItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    
-    titre: str = Field(min_length=3, max_length=120)
-    description: str | None = Field(default=None, max_length=1000)
+    titre: Titre
+    description: Description | None = None
     tarif_jour: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     disponible: bool = True
 
 
 class ItemUpdate(BaseModel):
-    titre: str | None = Field(default=None, min_length=3, max_length=120)
-    description: str | None = Field(default=None, max_length=1000)
+    titre: Titre | None = None
+    description: Description | None = None
     tarif_jour: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     disponible: bool | None = None
+
+    @field_validator("titre", "tarif_jour", "disponible")
+    @classmethod
+    def refuser_null(cls, valeur: Any) -> Any:
+        # Un champ absent reste inchangé ; un champ envoyé à null ne peut pas être enregistré.
+        if valeur is None:
+            raise PydanticCustomError("champ_obligatoire", "Ce champ ne peut pas être vide")
+        return valeur
+
 
 class OwnerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)

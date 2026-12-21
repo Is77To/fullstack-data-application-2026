@@ -5,6 +5,10 @@
 {% block content %}
 <h1>Objets</h1>
 
+{% if request.query_params.get("suppression") == "ok" %}
+  <p class="alerte alerte-succes">Votre objet a été supprimé.</p>
+{% endif %}
+
 <p><a href="/items/new">Proposer un objet</a></p>
 
 <form method="get" action="/items">

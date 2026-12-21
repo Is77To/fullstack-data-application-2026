@@ -93,6 +93,12 @@ class ApiClient:
     def create_item(self, token: str | None, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", token=token, json=data)
 
+    def update_item(self, token: str | None, item_id: int, data: dict[str, Any]) -> dict[str, Any]:
+        return self._send("PUT", f"/items/{item_id}", token=token, json=data)
+
+    def delete_item(self, token: str | None, item_id: int) -> None:
+        self._send("DELETE", f"/items/{item_id}", token=token)
+
     # --- Réservations --------------------------------------------------------
 
     def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
