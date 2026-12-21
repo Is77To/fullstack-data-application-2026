@@ -59,6 +59,11 @@ L'authentification utilise un JWT. L'identité vient toujours du jeton, jamais d
 |---|---|---|
 | Comptes, objets et réservations | Socle des TP | |
 | Avis sur les prêteurs | [fiche](docs/features/avis/fiche.md) | [plan](docs/features/avis/plan.md) |
+| Mes emprunts | [fiche](docs/features/mes-emprunts/fiche.md) | [plan](docs/features/mes-emprunts/plan.md) |
+| Recherche d'un objet libre | [fiche](docs/features/recherche/fiche.md) | [plan](docs/features/recherche/plan.md) |
+| Modifier et supprimer ses objets | [fiche](docs/features/gerer-objets/fiche.md) | [plan](docs/features/gerer-objets/plan.md) |
+| Mes prêts accordés | [fiche](docs/features/mes-prets/fiche.md) | [plan](docs/features/mes-prets/plan.md) |
+| Coût total d'un prêt | [fiche](docs/features/cout-total/fiche.md) | [plan](docs/features/cout-total/plan.md) |
 
 ## Travailler avec l'agent
 
@@ -72,6 +77,10 @@ L'authentification utilise un JWT. L'identité vient toujours du jeton, jamais d
 
 Chaque fonctionnalité suit le même chemin : fiche validée, plan validé, un commit par étape, revue
 par l'agent relecteur, pull request, relecture par l'auteur, fusion.
+
+**À lire en premier** : le [retour d'expérience](docs/agent/retour-experience.md), qui raconte où
+l'agent s'est trompé. Il s'appuie sur les [revues de code et limites connues](docs/agent/revues.md) et
+sur les [traces de prompts](docs/agent/prompts.md).
 
 ## Choix documentés
 
