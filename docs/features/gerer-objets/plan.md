@@ -44,6 +44,7 @@
   - `frontend/app/routers/items.py`
   - `frontend/app/templates/items/form.html`
   - `frontend/app/templates/items/detail.html`
+  - `frontend/app/templates/items/list.html`
   - `frontend/app/templates/items/supprimer.html` (nouveau)
 - **Changements** :
   - Le formulaire de création sert aussi à modifier.

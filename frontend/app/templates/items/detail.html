@@ -17,6 +17,9 @@
 {% if request.query_params.get("avis") == "ok" %}
   <p class="alerte alerte-succes">Merci, votre avis est enregistré.</p>
 {% endif %}
+{% if request.query_params.get("modification") == "ok" %}
+  <p class="alerte alerte-succes">Votre objet est à jour.</p>
+{% endif %}
 {% if erreurs %}
   <div class="alerte alerte-erreur">
     <ul>
@@ -40,6 +43,13 @@
   <li>Tarif : {{ item.tarif_jour }} € / jour</li>
   <li>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</li>
 </ul>
+
+{% if moi and moi.id == item.owner.id %}
+  <p>
+    <a href="/items/{{ item.id }}/modifier">Modifier</a> ·
+    <a href="/items/{{ item.id }}/supprimer">Supprimer</a>
+  </p>
+{% endif %}
 
 {% if reputation.commentaires %}
   <h2>Avis sur {{ item.owner.display_name }}</h2>
