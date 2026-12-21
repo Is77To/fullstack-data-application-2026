@@ -47,6 +47,21 @@ class ReservationRepository:
         )
         return list(self.db.scalars(stmt))
 
+    def list_par_preteur(self, owner_id: int, *, skip: int = 0, limit: int = 20) -> list[Reservation]:
+        stmt = (
+            select(Reservation)
+            .options(
+                selectinload(Reservation.item),
+                selectinload(Reservation.borrower),
+                selectinload(Reservation.avis),  # lu par avis_depose
+            )
+            .where(Reservation.item.has(Item.owner_id == owner_id))
+            .order_by(Reservation.date_debut.desc(), Reservation.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+        return list(self.db.scalars(stmt))
+
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:
         stmt = select(Reservation).where(
             Reservation.item_id == item_id, pret_en_cours_sur(debut, fin)

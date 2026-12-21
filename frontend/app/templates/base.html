@@ -13,6 +13,7 @@
       <a href="/items">Objets</a>
       {% if request.cookies.get("access_token") %}
         <a href="/mes-emprunts">Mes emprunts</a>
+        <a href="/mes-prets">Mes prêts</a>
         <form method="post" action="/deconnexion" class="nav-form">
           <button type="submit">Se déconnecter</button>
         </form>

@@ -36,6 +36,25 @@ class ReservationRead(BaseModel):
     avis_depose: bool
 
 
+class ItemPreteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    titre: str
+
+
+class EmprunteurRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    display_name: str
+
+
+class PretRead(ReservationRead):
+    item: ItemPreteRead
+    borrower: EmprunteurRead
+
+
 class ItemEmprunteRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

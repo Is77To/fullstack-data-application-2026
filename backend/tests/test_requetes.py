@@ -74,3 +74,19 @@ def test_mes_emprunts_sans_n_plus_1(
 
     assert avec_un_emprunt > 0
     assert _nombre_de_select(client_bob, db, "/reservations/mes-emprunts") == avec_un_emprunt
+
+
+def test_mes_prets_sans_n_plus_1(
+    client_alice: TestClient, db: Session, item_velo: Item, alice: User, bob: User, carol: User
+) -> None:
+    alice_id, bob_id, carol_id = alice.id, bob.id, carol.id
+    _creer_avis(db, item_velo.id, bob_id)
+    avec_un_pret = _nombre_de_select(client_alice, db, "/reservations/mes-prets")
+    for emprunteur_id in (bob_id, carol_id):
+        item = Item(owner_id=alice_id, titre="Autre objet", tarif_jour=5)
+        db.add(item)
+        db.flush()
+        _creer_avis(db, item.id, emprunteur_id)
+
+    assert avec_un_pret > 0
+    assert _nombre_de_select(client_alice, db, "/reservations/mes-prets") == avec_un_pret

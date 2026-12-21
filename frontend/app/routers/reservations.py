@@ -20,6 +20,12 @@ def mes_emprunts_page(request: Request, token: Token) -> HTMLResponse:
     )
 
 
+@router.get("/mes-prets", response_class=HTMLResponse)
+def mes_prets_page(request: Request, token: Token) -> HTMLResponse:
+    prets = api_client.list_mes_prets(token)  # 401 → connexion
+    return templates.TemplateResponse(request, "reservations/mes_prets.html", {"prets": prets})
+
+
 @router.post("/items/{item_id}/reservations")
 def reserver(
     request: Request,
